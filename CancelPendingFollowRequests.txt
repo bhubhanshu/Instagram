@@ -1,0 +1,78 @@
+
+// Instagram usernames from your pending follow requests
+const usernames = ["userName1", "userName2", "userName3"];
+
+let currentIndex = 0;
+let isProcessing = false;
+
+async function processUsername(username) {
+  if (isProcessing) return;
+  isProcessing = true;
+  
+  console.log(`[${currentIndex + 1}/${usernames.length}] Processing: ${username}`);
+  
+  // Open new tab with the profile
+  const newTab = window.open(`${username}/`, '_blank');
+  
+  if (!newTab) {
+    console.error(`Failed to open tab for ${username} - popup blocked?`);
+    isProcessing = false;
+    return;
+  }
+  
+  // Wait 5 seconds for page to load
+  await new Promise(resolve => setTimeout(resolve, 5000));
+  
+  try {
+    // Click "Requested" button
+    const requestedButton = Array.from(newTab.document.querySelectorAll('button'))
+      .find(btn => btn.textContent.includes('Requested'));
+    
+    if (requestedButton) {
+      requestedButton.click();
+      console.log(`Clicked "Requested" for ${username}`);
+      
+      // Wait a bit for the menu to appear
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Click "Unfollow" button
+      const unfollowButton = Array.from(newTab.document.querySelectorAll('button'))
+        .find(btn => btn.textContent.includes('Unfollow'));
+      
+      if (unfollowButton) {
+        unfollowButton.click();
+        console.log(`Clicked "Unfollow" for ${username}`);
+      } else {
+        console.warn(`"Unfollow" button not found for ${username}`);
+      }
+    } else {
+      console.warn(`"Requested" button not found for ${username}`);
+    }
+    
+    // Wait 3 seconds before closing
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    
+    // Close the tab
+    newTab.close();
+    console.log(`Closed tab for ${username}`);
+    
+  } catch (error) {
+    console.error(`Error processing ${username}:`, error);
+    newTab.close();
+  }
+  
+  isProcessing = false;
+  currentIndex++;
+  
+  // Process next username
+  if (currentIndex < usernames.length) {
+    setTimeout(() => processUsername(usernames[currentIndex]), 1000);
+  } else {
+    console.log('All usernames processed!');
+  }
+}
+
+// Start processing
+console.log(`Starting to process ${usernames.length} usernames...`);
+processUsername(usernames[currentIndex]);
+
